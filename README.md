@@ -1,2 +1,101 @@
 # MobilityDB-Periodic
-Benchmark of recurring temporal values in MobilityDB on GTFS feeds: templates, origins and on-demand occurrences against materialized trajectories
+
+Benchmark of recurring temporal values in [MobilityDB](https://github.com/MobilityDB/MobilityDB):
+a GTFS feed is stored in several representations, from one trajectory per trip and service day to
+one template per trip with the instants at which it starts again, and every query and update is
+answered by each representation and checked against the materialized one before anything is
+timed. It accompanies the article *Recurring Spatiotemporal Data as a Table Function: A
+Template-and-Origins Model for MobilityDB* (Vaisman and Zimányi), whose evaluation it reproduces.
+
+A recurring value is a template, an ordinary temporal value, with a set of origins; its
+occurrences are produced on demand by the MobilityDB functions `origins`, `occurrence`,
+`occurrenceOrigins` and `occurrences`, with no new type.
+
+## Representations
+
+| Representation | Tables | What a query reads |
+|---|---|---|
+| R1, materialized | `trip_occ` (one `tgeompoint` per trip and service day, GiST) | the occurrences through their index |
+| R2, template and source calendar | `trip_template`, `calendar`, `calendar_dates` | the service days of the period resolved at query time |
+| R3, template and origins | `trip_template` (one `tgeompoint` per trip and its origins as a `tstzset`, GiST on the template) | the origins of each template, by binary search (`occurrenceOrigins`, `occurrences`) |
+| R3rel, origins as rows | `trip_origin` (B-trees on (start, trip) and on (trip, start)) with `trip_template` | the origins of the period through the B-tree on start, or those of one template through the B-tree on (trip, start) |
+| R3g, grouped templates | `group_template` (one `tgeompoint` per group of trips with the same stops and the same times relative to their first departure, GiST) | the origins of each group template |
+| R3grel, grouped origins as rows | `group_origin` (one origin per run of the group, B-trees on (start, group) and on (group, start)) | the runs of the period through the B-tree |
+
+R1g is R1 naming each answer by the group of its trip and its start, the answer R3g gives, against
+which R3g and R3grel are checked.
+
+Trajectories run stop to stop through the stops of `stop_times.txt`. The times of a service day are
+measured from its origin, noon minus twelve hours in the agency time zone (`origins(dateset, zone)`),
+and every occurrence is the template shifted by the difference of two origins (`occurrence`).
+
+## Workloads
+
+The queries are in `queries/`, one file per query and representation, and the updates in
+`updates/`:
+
+- Q1, the trips running in a period; Q2, the trips crossing a region (a square of about 1 km around
+  the stop with most stop times) in a period; Q3, the trips at that stop in a period. Each runs over
+  one hour, one day, seven days and thirty days from 08:00 of the busiest service day, and over the
+  whole feed; and over the civil days of the feed whose length is not 24 hours (daylight-saving
+  changes) and its date with most exceptions.
+- Q4, the next start of a trip after an instant; Q7, the temporal distance of two trips of one
+  service on every day both run; Q8, the extent of the paths of each route.
+- U1, the timetable of the trip with most origins moves by a minute; U2, the service with most
+  trips gains a date; U3, it loses one.
+
+The parameters are derived from the feed itself and written to `params.txt`.
+
+## Requirements
+
+- PostgreSQL 18 with PostGIS, and MobilityDB holding `origins`, `occurrence`, `occurrenceOrigins`
+  and `occurrences` (the development branch since MobilityDB #3939).
+- `psql` on the PATH, the connection in `PGHOST`, `PGPORT`, `PGDATABASE` and `PGUSER`, and a
+  database holding `CREATE EXTENSION mobilitydb CASCADE`.
+- Python 3, standard library only.
+
+## Feeds
+
+- Switzerland: the dataset "Fahrplan 2026 (GTFS2020)" of opentransportdata.swiss, published on
+  [opendata.swiss](https://opendata.swiss/en/dataset/fahrplan-2026-gtfs2020) as dated files
+  `gtfs_fp<year>_<YYYYMMDD>.zip`. The site refuses scripted downloads, so the file is downloaded in
+  a browser. The article uses `gtfs_fp2026_20261121.zip`, SHA-256
+  `f289e83c94c77b2a6031a191791b3448c4d626feef8d8019096a3df9957324ef`.
+- Brussels: the STIB-MIVB feed of the
+  [MobilityDB workshop](https://github.com/MobilityDB/MobilityDB-workshop), `data/gtfs_data.zip`,
+  SHA-256 `e1516cb94235b41fc523779f1ce4e0673cb9d7b753761c3c378734049404d33b`. Its dates are
+  written `YYYY-MM-DD`; `build.sql` reads both that and the `YYYYMMDD` of the specification.
+
+Unzip a feed into a directory before running.
+
+## Running
+
+    bash run.sh <feed directory> <output directory> [runs, default 10]
+
+1. `load_feed.py` loads each GTFS file into `gtfs_<file>`, its columns read from its header.
+2. `build.sql` builds the typed tables, the service dates `(B ∪ A) \ X` of every service, the
+   templates and their origins (R3, R3rel), the groups (R3g, R3grel) and every occurrence (R1),
+   and prints the size of each relation; its `\timing` lines are the construction times
+   (`build.log`).
+3. Every query, period and update is answered by each representation and compared with R1
+   (`check.csv`: rows, rows missing from the representation, rows it adds); a difference stops the
+   run. An update is applied in a transaction, compared, and rolled back.
+4. Each query and update is timed `runs` times by the Execution Time of `EXPLAIN ANALYZE`
+   (`timing.csv`, with the planning time). The runs of one query and period share one database
+   connection: run 0 of each representation is an untimed warm-up, which takes the initialization
+   of the extension in that connection, then the representations alternate in each round. An
+   update runs between `BEGIN` and `ROLLBACK`.
+5. `summarize.py` writes `summary.csv`: for each query, period and representation, the median, the
+   mean, the standard deviation and the 95% confidence interval of the mean over the timed runs,
+   their minimum and maximum, the warm-up time and the rows.
+
+Absolute times are valid only on a machine running nothing else during the measurement. The Swiss
+feed needs about 120 GB of disk and some seven hours.
+
+## Results
+
+`results/` holds the runs reported in the article; see `results/README.md`.
+
+## License
+
+The PostgreSQL License, as MobilityDB; see `LICENSE.txt`.

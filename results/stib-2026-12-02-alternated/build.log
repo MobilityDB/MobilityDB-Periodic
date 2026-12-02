@@ -1,0 +1,79 @@
+Timing is on.
+DROP TABLE
+Time: 54.126 ms
+SELECT 1
+Time: 8.677 ms
+SELECT 2808
+Time: 45.034 ms
+SELECT 3937
+Time: 13.411 ms
+SELECT 92262
+Time: 210.844 ms
+SELECT 71
+Time: 5.362 ms
+SELECT 24
+Time: 3.579 ms
+SELECT 71
+Time: 50.747 ms
+DELETE 0
+Time: 0.900 ms
+SELECT 3937
+Time: 940.435 ms
+ALTER TABLE
+Time: 11.711 ms
+ALTER TABLE
+Time: 3.318 ms
+UPDATE 3937
+Time: 192.107 ms
+VACUUM
+Time: 95.994 ms
+CREATE INDEX
+Time: 21.340 ms
+SELECT 9769
+Time: 30.709 ms
+CREATE INDEX
+Time: 14.720 ms
+CREATE INDEX
+Time: 20.451 ms
+SELECT 3937
+Time: 491.305 ms
+ALTER TABLE
+Time: 7.925 ms
+SELECT 523
+Time: 37.603 ms
+ALTER TABLE
+Time: 5.049 ms
+ALTER TABLE
+Time: 3.273 ms
+UPDATE 523
+Time: 16.114 ms
+VACUUM
+Time: 26.601 ms
+CREATE INDEX
+Time: 6.098 ms
+SELECT 9769
+Time: 22.033 ms
+CREATE INDEX
+Time: 15.303 ms
+CREATE INDEX
+Time: 23.752 ms
+SELECT 9769
+Time: 132.965 ms
+ALTER TABLE
+Time: 54.087 ms
+CREATE INDEX
+Time: 43.921 ms
+ANALYZE
+Time: 1274.388 ms (00:01.274)
+    relation    |  bytes   | rows 
+----------------+----------+------
+ group_origin   |  2416640 | 9769
+ group_template |  1056768 |  523
+ service_dates  |    16384 |   71
+ trip_key       |   712704 | 3937
+ trip_occ       | 17620992 | 9769
+ trip_origin    |  2056192 | 9769
+ trip_template  |  7831552 | 3937
+(7 rows)
+
+Time: 2.353 ms

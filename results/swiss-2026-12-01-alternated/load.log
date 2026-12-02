@@ -1,0 +1,7 @@
+loaded agency.txt
+loaded stops.txt
+loaded routes.txt
+loaded trips.txt
+loaded stop_times.txt
+loaded calendar.txt
+loaded calendar_dates.txt
