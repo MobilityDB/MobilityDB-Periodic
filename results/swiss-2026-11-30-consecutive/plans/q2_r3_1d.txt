@@ -1,0 +1,26 @@
+-- q2_r3, window 1d: lo=2026-09-25 08:00:00+02 hi=2026-09-26 08:00:00+02 dmax=18:09:00
+-- region=SRID=4326;POLYGON((8.646647549999999 47.0160093,8.646647549999999 47.026009300000005,8.65664755 47.026009300000005,8.65664755 47.0160093,8.646647549999999 47.0160093))
+                                                                                                                                                                             QUERY PLAN                                                                                                                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=0.42..23.49 rows=5 width=33) (actual time=90.330..1705.267 rows=469.00 loops=1)
+   Output: t.trip_id, o.origin
+   Buffers: shared hit=120644
+   ->  Index Scan using trip_template_trip_gist on public.trip_template t  (cost=0.41..8.44 rows=1 width=289) (actual time=0.702..1331.815 rows=95295.00 loops=1)
+         Output: t.trip_id, t.route_id, t.service_id, t.dates, t.ref, t.origins, t.trip, t.umin, t.umax
+         Index Cond: ((t.trip && 'SRID=4326;STBOX X((8.646647549999999,47.0160093),(8.65664755,47.026009300000005))'::stbox) AND (t.trip && stbox('0103000020E61000000100000005000000B9933E63154B214047F7BD970C824740B9933E63154B21402972D245548347403F7F901B345021402972D245548347403F7F901B3450214047F7BD970C824740B9933E63154B214047F7BD970C824740'::geometry)))
+         Filter: eintersects(t.trip, '0103000020E61000000100000005000000B9933E63154B214047F7BD970C824740B9933E63154B21402972D245548347403F7F901B345021402972D245548347403F7F901B3450214047F7BD970C824740B9933E63154B214047F7BD970C824740'::geometry)
+         Rows Removed by Filter: 13843
+         Index Searches: 1
+         Buffers: shared hit=120605
+   ->  Function Scan on public.occurrences o  (cost=0.00..15.00 rows=5 width=8) (actual time=0.003..0.003 rows=0.00 loops=95295)
+         Output: o.origin, o.occurrence
+         Function Call: occurrences(t.trip, t.ref, t.origins, '[2026-09-25 08:00:00+02, 2026-09-26 08:00:00+02]'::tstzspan)
+         Filter: eintersects(attime(o.occurrence, '[2026-09-25 08:00:00+02, 2026-09-26 08:00:00+02]'::tstzspan), '0103000020E61000000100000005000000B9933E63154B214047F7BD970C824740B9933E63154B21402972D245548347403F7F901B345021402972D245548347403F7F901B3450214047F7BD970C824740B9933E63154B214047F7BD970C824740'::geometry)
+         Rows Removed by Filter: 0
+         Buffers: shared hit=39
+ Planning:
+   Buffers: shared hit=451
+ Planning Time: 27.629 ms
+ Execution Time: 1705.439 ms
+(20 rows)
+
