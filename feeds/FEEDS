@@ -1,0 +1,6 @@
+# name	file	sha256	agency	source
+swiss	gtfs_fp2026_20261121.zip	f289e83c94c77b2a6031a191791b3448c4d626feef8d8019096a3df9957324ef	-	https://opendata.swiss/en/dataset/fahrplan-2026-gtfs2020
+stib	gtfs_data.zip	e1516cb94235b41fc523779f1ce4e0673cb9d7b753761c3c378734049404d33b	-	https://github.com/MobilityDB/MobilityDB-workshop/raw/master/data/gtfs_data.zip
+ruter	rb_norway-aggregated-gtfs.zip	02019355fc1ae86e83b5e66ce8c07498d4859c9ad48da455c109e7455c44c82c	RUT:Authority:RUT	https://storage.googleapis.com/marduk-production/outbound/gtfs/rb_norway-aggregated-gtfs.zip?generation=1796309582075039
+ruter-netex	rb_rut-aggregated-netex.zip	ddaa56907a967d984b7015a3c6617b6878831b7a21066dd1fa37ce5e92ccafeb	-	https://storage.googleapis.com/marduk-production/outbound/netex/rb_rut-aggregated-netex.zip?generation=1796289213869858
+stop-register	tiamat_CurrentAndFuture.zip	c837d5884c224bd3e9e01677ead762d488c6596c6315eaa0c12da02e24788d8a	-	https://storage.googleapis.com/marduk-production/tiamat/CurrentAndFuture_latest.zip?generation=1796295727264489

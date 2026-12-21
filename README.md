@@ -56,17 +56,33 @@ The parameters are derived from the feed itself and written to `params.txt`.
 
 ## Feeds
 
-- Switzerland: the dataset "Fahrplan 2026 (GTFS2020)" of opentransportdata.swiss, published on
-  [opendata.swiss](https://opendata.swiss/en/dataset/fahrplan-2026-gtfs2020) as dated files
-  `gtfs_fp<year>_<YYYYMMDD>.zip`. The site refuses scripted downloads, so the file is downloaded in
-  a browser. The article uses `gtfs_fp2026_20261121.zip`, SHA-256
-  `f289e83c94c77b2a6031a191791b3448c4d626feef8d8019096a3df9957324ef`.
-- Brussels: the STIB-MIVB feed of the
-  [MobilityDB workshop](https://github.com/MobilityDB/MobilityDB-workshop), `data/gtfs_data.zip`,
-  SHA-256 `e1516cb94235b41fc523779f1ce4e0673cb9d7b753761c3c378734049404d33b`. Its dates are
-  written `YYYY-MM-DD`; `build.sql` reads both that and the `YYYYMMDD` of the specification.
+The publishers replace their files as timetables change, so each feed the article measures is kept,
+byte for byte, as an asset of the release
+[`feeds`](https://github.com/MobilityDB/MobilityDB-Periodic/releases/tag/feeds) of this
+repository. `feeds/FEEDS` names each file with its SHA-256, the agency a feed is restricted to, and
+its source.
 
-Unzip a feed into a directory before running.
+    bash fetch_feed.sh <swiss|stib|ruter> <directory>
+
+downloads the file, checks its SHA-256, unzips it and, for Ruter, restricts it to the routes of the
+operator (`subset_feed.py`); `<directory>/feed` is then the feed directory of `run.sh`.
+
+- Switzerland: `gtfs_fp2026_20261121.zip`, SHA-256
+  `f289e83c94c77b2a6031a191791b3448c4d626feef8d8019096a3df9957324ef`, of the dataset
+  "Fahrplan 2026 (GTFS2020)" of opentransportdata.swiss, published on
+  [opendata.swiss](https://opendata.swiss/en/dataset/fahrplan-2026-gtfs2020). Source:
+  opentransportdata.swiss, under its terms of use.
+- Brussels: `gtfs_data.zip`, SHA-256
+  `e1516cb94235b41fc523779f1ce4e0673cb9d7b753761c3c378734049404d33b`, the STIB-MIVB feed of the
+  [MobilityDB workshop](https://github.com/MobilityDB/MobilityDB-workshop) (`data/gtfs_data.zip`).
+  Its dates are written `YYYY-MM-DD`; `build.sql` reads both that and the `YYYYMMDD` of the
+  specification. Source: STIB-MIVB, Open Data, CC BY 4.0.
+- Oslo: `rb_norway-aggregated-gtfs.zip`, SHA-256
+  `02019355fc1ae86e83b5e66ce8c07498d4859c9ad48da455c109e7455c44c82c`, the national feed of Norway
+  that Entur published on 3 December 2026 at 14:53 UTC (generation `1796309582075039` of
+  `gs://marduk-production/outbound/gtfs/rb_norway-aggregated-gtfs.zip`), restricted to the agency
+  `RUT:Authority:RUT`, Ruter. Contains data under the Norwegian Licence for Open Government Data
+  (NLOD) 2.0 made available by Entur AS; the restriction is the only change.
 
 ## Running
 
@@ -95,6 +111,26 @@ parameters are derived again from the database, as that run derived them.
 
 Absolute times are valid only on a machine running nothing else during the measurement. The Swiss
 feed needs about 120 GB of disk and some seven hours.
+
+## The same schedule in NeTEx
+
+`netex_to_gtfs.py` reads a NeTEx export of the Nordic profile and writes the GTFS files that
+`load_feed.py` loads, so that `build.sql` runs unchanged. It maps fields and computes no date: each
+ServiceJourney is a trip and its own service, whose dates are the CalendarDate of the OperatingDays
+of its DatedServiceJourneys and of its DayTypes; a passing time with a day offset is written past
+24:00; the quays are located by the national stop place register. A journey of a FlexibleLine,
+served on demand within time windows, is left out, as GTFS states no trip for it.
+
+    bash fetch_feed.sh ruter <directory>
+    bash fetch_feed.sh ruter-netex <netex directory>
+    bash fetch_feed.sh stop-register <register directory>
+    python3 -I netex_to_gtfs.py <netex directory>/feed <register directory>/feed/*.xml <converted>
+    bash compare_feeds.sh <directory>/feed <converted> <output directory>
+
+`compare_feeds.sh` builds both feeds stop to stop in one database, each in its own schema, and
+compares their occurrences, a trip at one origin with its trajectory, both ways, as `run.sh`
+compares two representations (`compare.csv`, with `only_a.csv` and `only_b.csv` listing every
+occurrence found on one side only).
 
 ## Results
 
