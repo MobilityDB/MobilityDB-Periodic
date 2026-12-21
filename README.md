@@ -114,23 +114,32 @@ feed needs about 120 GB of disk and some seven hours.
 
 ## The same schedule in NeTEx
 
-`netex_to_gtfs.py` reads a NeTEx export of the Nordic profile and writes the GTFS files that
-`load_feed.py` loads, so that `build.sql` runs unchanged. It maps fields and computes no date: each
-ServiceJourney is a trip and its own service, whose dates are the CalendarDate of the OperatingDays
-of its DatedServiceJourneys and of its DayTypes; a passing time with a day offset is written past
-24:00; the quays are located by the national stop place register. A journey of a FlexibleLine,
-served on demand within time windows, is left out, as GTFS states no trip for it.
+`netex_load.py` reads a NeTEx export of the Nordic profile into staging tables `netex_*`, one per
+element read, located by the national stop place register. It maps fields and computes nothing:
+`netex.sql` computes every date and instant in the database, as `build.sql` does for a GTFS feed.
+The service dates of a journey are its DatedServiceJourneys and the dates of its DayTypes, the days
+of the week of each DayType within its OperatingPeriods (`weekdays`) with the OperatingDays and
+dates assigned to it added and those assigned as not available removed. A NeTEx timetable states
+its passing times in clock times, so the origin of a run is the instant at which the clock reads its
+first passing time on its date, `origins(dates, zone, interval)`, and its template measures every
+passing time as the elapsed duration from the first one. A run during which the clock changes is a
+template of its own, read on its date, when the clock reads every one of its passing times; a run
+with a passing time that the clock skips has no clock time to keep there, and keeps its durations
+from its origin. A journey of a FlexibleLine, served on demand within time windows, is left out, as
+GTFS states no trip for it. The path of a journey is the projections of the ServiceLinks of its
+pattern, which `compare_netex.sh` compares with the shapes of the GTFS feed (`paths.csv`).
 
     bash fetch_feed.sh ruter <directory>
     bash fetch_feed.sh ruter-netex <netex directory>
     bash fetch_feed.sh stop-register <register directory>
-    python3 -I netex_to_gtfs.py <netex directory>/feed <register directory>/feed/*.xml <converted>
-    bash compare_feeds.sh <directory>/feed <converted> <output directory>
+    bash compare_netex.sh <directory>/feed <netex directory>/feed \
+      <register directory>/feed/*.xml <output directory>
 
-`compare_feeds.sh` builds both feeds stop to stop in one database, each in its own schema, and
-compares their occurrences, a trip at one origin with its trajectory, both ways, as `run.sh`
-compares two representations (`compare.csv`, with `only_a.csv` and `only_b.csv` listing every
-occurrence found on one side only).
+`compare_netex.sh` builds the GTFS feed stop to stop (`build.sql`) and the NeTEx export
+(`netex.sql`) in one database, each in its own schema, and compares their occurrences, a journey
+with its trajectory, both ways, as `run.sh` compares two representations (`compare.csv`, with
+`only_gtfs.csv` and `only_netex.csv` listing every occurrence found on one side only, the runs of a
+day whose length is not 24 hours first).
 
 ## Results
 
