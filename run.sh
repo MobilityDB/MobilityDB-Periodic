@@ -26,7 +26,7 @@
 # PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #
 
-# Benchmark of recurring temporal values on a GTFS feed.
+# Benchmark of periodic temporal values on a GTFS feed.
 # Usage: run.sh <feed directory> <output directory> [runs]
 # The database is the one psql reads from the environment (PGHOST, PGPORT,
 # PGDATABASE, PGUSER); it holds the extensions postgis and mobilitydb.
@@ -51,10 +51,16 @@ mkdir -p "$OUT"
 Q="$KIT/queries"
 P() { psql -X -q -t -A -v ON_ERROR_STOP=1 "$@"; }
 
+# TIMING_ONLY=1 times a database built and checked by an earlier run of this
+# script on the same feed: the load, the build and the check are skipped, and
+# the parameters are derived again from the database, as the earlier run did
+if [ "${TIMING_ONLY:-0}" != 1 ]; then
 echo ">> load $FEED"
 python3 -I "$KIT/load_feed.py" "$FEED" > "$OUT/load.log" 2>&1
 echo ">> build"
-psql -X -v ON_ERROR_STOP=1 -f "$KIT/build.sql" > "$OUT/build.log" 2>&1
+# SHAPES=1 follows the shapes of the feed between its stops (build.sql)
+psql -X -v ON_ERROR_STOP=1 -v shapes="${SHAPES:-0}" -f "$KIT/build.sql" > "$OUT/build.log" 2>&1
+fi
 
 echo ">> parameters"
 # The longest template, from its reference origin to its end, and the longest
@@ -167,6 +173,7 @@ U="$KIT/updates"
 # substitutes no variable in the text of -c
 body() { sed -e 's/;[[:space:]]*$//' "$1"; }
 
+if [ "${TIMING_ONLY:-0}" != 1 ]; then
 echo ">> check"
 echo "query,window,repr,rows,missing,extra" > "$OUT/check.csv"
 check_pair() { # query window lo hi reference candidate
@@ -250,6 +257,7 @@ if ! awk -F, 'NR > 1 && ($5 != 0 || $6 != 0) { print "MISMATCH " $0; bad = 1 }
   echo "a representation answers otherwise than the materialized one"; exit 1
 fi
 echo "   every representation answers as the materialized one"
+fi
 
 echo ">> timing ($RUNS runs)"
 echo "query,window,repr,run,ms,planning_ms,rows" > "$OUT/timing.csv"

@@ -1,0 +1,102 @@
+Timing is on.
+psql:build.sql:22: NOTICE:  table "feed_tz" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "stops" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "trips" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "stop_times" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "calendar" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "calendar_dates" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "service_dates" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "trip_template" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "trip_origin" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "trip_occ" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "trip_key" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "group_template" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "group_origin" does not exist, skipping
+DROP TABLE
+Time: 0.622 ms
+SELECT 1
+Time: 6.141 ms
+SELECT 7231
+Time: 39.331 ms
+SELECT 59553
+Time: 247.914 ms
+SELECT 1597714
+Time: 5051.137 ms (00:05.051)
+SELECT 0
+Time: 5.147 ms
+SELECT 5535
+Time: 61.545 ms
+SELECT 222
+Time: 44.438 ms
+DELETE 0
+Time: 0.531 ms
+SELECT 1497706
+Time: 12803.052 ms (00:12.803)
+SELECT 1542
+Time: 3162.851 ms (00:03.163)
+SELECT 1597714
+Time: 1090892.550 ms (18:10.893)
+SELECT 60738575
+Time: 507894.582 ms (08:27.895)
+INSERT 0 0
+Time: 421.452 ms
+SELECT 59553
+Time: 2056625.376 ms (34:16.625)
+ALTER TABLE
+Time: 494.695 ms
+ALTER TABLE
+Time: 4.356 ms
+UPDATE 59553
+Time: 10826.009 ms (00:10.826)
+VACUUM
+Time: 27354.341 ms (00:27.354)
+CREATE INDEX
+Time: 739.698 ms
+SELECT 2031736
+Time: 5090.444 ms (00:05.090)
+CREATE INDEX
+Time: 3383.881 ms (00:03.384)
+CREATE INDEX
+Time: 3952.172 ms (00:03.952)
+SELECT 59553
+Time: 863586.428 ms (14:23.586)
+ALTER TABLE
+Time: 83.552 ms
+SELECT 1827
+Time: 9880.428 ms (00:09.880)
+ALTER TABLE
+Time: 7.001 ms
+ALTER TABLE
+Time: 3.327 ms
+UPDATE 1827
+Time: 345.922 ms
+VACUUM
+Time: 800.080 ms
+CREATE INDEX
+Time: 26.443 ms
+SELECT 2030605
+Time: 4665.575 ms (00:04.666)
+CREATE INDEX
+Time: 3177.668 ms (00:03.178)
+CREATE INDEX
+Time: 4380.804 ms (00:04.381)
+SELECT 2031736
+Time: 8184821.229 ms (02:16:24.821)
+ALTER TABLE
+Time: 4944.610 ms (00:04.945)
+CREATE INDEX
+Time: 441334.811 ms (07:21.335)
+ANALYZE
+Time: 103385.488 ms (01:43.385)
+    relation    |    bytes    |  rows   
+----------------+-------------+---------
+ group_origin   |   447627264 | 2030605
+ group_template |    62062592 |    1827
+ service_dates  |      139264 |     222
+ trip_key       |    13590528 |   59553
+ trip_occ       | 56814829568 | 2034211
+ trip_origin    |   556933120 | 2031736
+ trip_template  |  1748312064 |   59553
+(7 rows)
+
+Time: 17.796 ms

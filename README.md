@@ -1,13 +1,13 @@
 # MobilityDB-Periodic
 
-Benchmark of recurring temporal values in [MobilityDB](https://github.com/MobilityDB/MobilityDB):
+Benchmark of periodic temporal values in [MobilityDB](https://github.com/MobilityDB/MobilityDB):
 a GTFS feed is stored in several representations, from one trajectory per trip and service day to
 one template per trip with the instants at which it starts again, and every query and update is
 answered by each representation and checked against the materialized one before anything is
-timed. It accompanies the article *Recurring Spatiotemporal Data as a Table Function: A
+timed. It accompanies the article *Periodic Spatiotemporal Data as a Table Function: A
 Template-and-Origins Model for MobilityDB* (Vaisman and Zimányi), whose evaluation it reproduces.
 
-A recurring value is a template, an ordinary temporal value, with a set of origins; its
+A periodic value is a template, an ordinary temporal value, with a set of origins; its
 occurrences are produced on demand by the MobilityDB functions `origins`, `occurrence`,
 `occurrenceOrigins` and `occurrences`, with no new type.
 
@@ -71,6 +71,10 @@ Unzip a feed into a directory before running.
 ## Running
 
     bash run.sh <feed directory> <output directory> [runs, default 10]
+
+`SHAPES=1` follows the shapes of the feed between its stops. `TIMING_ONLY=1` times a database
+that an earlier run on the same feed has built and checked: steps 1, 2 and 4 are skipped, and the
+parameters are derived again from the database, as that run derived them.
 
 1. `load_feed.py` loads each GTFS file into `gtfs_<file>`, its columns read from its header.
 2. `build.sql` builds the typed tables, the service dates `(B ∪ A) \ X` of every service, the

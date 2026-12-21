@@ -60,11 +60,13 @@ FROM gtfs_stops
 WHERE NULLIF(stop_lon, '') IS NOT NULL AND NULLIF(stop_lat, '') IS NOT NULL;
 
 CREATE TABLE trips AS
-SELECT trip_id, route_id, service_id FROM gtfs_trips;
+SELECT trip_id, route_id, service_id, NULLIF(shape_id, '') AS shape_id
+FROM gtfs_trips;
 
 CREATE TABLE stop_times AS
 SELECT trip_id, stop_sequence::int AS stop_sequence, stop_id,
-  COALESCE(NULLIF(arrival_time, ''), NULLIF(departure_time, ''))::interval AS arrival
+  COALESCE(NULLIF(arrival_time, ''), NULLIF(departure_time, ''))::interval AS arrival,
+  NULLIF(shape_dist_traveled, '')::float AS dist
 FROM gtfs_stop_times
 WHERE COALESCE(NULLIF(arrival_time, ''), NULLIF(departure_time, '')) IS NOT NULL;
 
@@ -110,20 +112,100 @@ DELETE FROM service_dates WHERE dates IS NULL;
 
 -- R3: one template per trip ---------------------------------------------------------
 
+-- The instants of each trajectory: its stops at their stop times, and, when the
+-- shapes are followed (psql variable shapes = 1), every point of its shape
+-- between two consecutive stops, at the time interpolated linearly in the
+-- distance along the shape between the times of the two stops. Distances are
+-- the shape_dist_traveled of the feed when both the shape and the stop times of
+-- a trip carry it, otherwise the metres from the start of the shape, a stop
+-- located on the shape line; a stop is never placed before the previous one.
+\if :shapes
+CREATE TEMP TABLE shape_pt AS
+WITH p AS (
+  SELECT shape_id, shape_pt_sequence::int AS seq,
+    ST_SetSRID(ST_MakePoint(shape_pt_lon::float, shape_pt_lat::float), 4326)
+      AS geom,
+    NULLIF(shape_dist_traveled, '')::float AS dfeed
+  FROM gtfs_shapes ),
+q AS (
+  SELECT p.*, lag(geom) OVER (PARTITION BY shape_id ORDER BY seq) AS prev
+  FROM p )
+SELECT shape_id, seq, geom, dfeed,
+  sum(COALESCE(ST_Distance(prev::geography, geom::geography), 0))
+    OVER (PARTITION BY shape_id ORDER BY seq) AS dcalc,
+  bool_and(dfeed IS NOT NULL) OVER (PARTITION BY shape_id) AS feedok
+FROM q;
+CREATE TEMP TABLE shape_line AS
+SELECT shape_id, ST_MakeLine(geom ORDER BY seq) AS line, max(dcalc) AS len,
+  bool_and(feedok) AS feedok
+FROM shape_pt GROUP BY shape_id;
+
+CREATE TEMP TABLE trip_stop AS
+WITH s AS (
+  SELECT st.trip_id, st.stop_sequence, st.arrival, s.stop_geom, t.shape_id,
+    st.dist AS sfeed,
+    ST_LineLocatePoint(l.line, s.stop_geom) * l.len AS scalc,
+    l.feedok AND bool_and(st.dist IS NOT NULL) OVER (PARTITION BY st.trip_id)
+      AS usefeed
+  FROM stop_times st JOIN stops s USING (stop_id)
+    JOIN trips t USING (trip_id) JOIN shape_line l USING (shape_id) ),
+d AS (
+  SELECT s.*, CASE WHEN usefeed THEN sfeed ELSE scalc END AS d0 FROM s )
+SELECT trip_id, stop_sequence, arrival, stop_geom, shape_id, usefeed,
+  max(d0) OVER (PARTITION BY trip_id ORDER BY stop_sequence) AS d,
+  row_number() OVER (PARTITION BY trip_id ORDER BY stop_sequence) AS k
+FROM d;
+
+CREATE TEMP TABLE trip_points AS
+WITH seg AS (
+  SELECT trip_id, k, d, arrival,
+    lead(d) OVER w AS d2, lead(arrival) OVER w AS arrival2
+  FROM trip_stop WINDOW w AS (PARTITION BY trip_id ORDER BY k) ),
+mode AS (
+  SELECT DISTINCT trip_id, shape_id, usefeed FROM trip_stop ),
+u AS (
+  SELECT trip_id, d, 1 AS is_stop, stop_geom AS geom FROM trip_stop
+  UNION ALL
+  SELECT m.trip_id, CASE WHEN m.usefeed THEN p.dfeed ELSE p.dcalc END, 0, p.geom
+  FROM mode m JOIN shape_pt p USING (shape_id) ),
+k AS (
+  -- The stop segment of a point: the stops at or before it in distance
+  SELECT u.*, sum(is_stop) OVER (PARTITION BY trip_id
+    ORDER BY d, is_stop DESC ROWS UNBOUNDED PRECEDING) AS k
+  FROM u ),
+pts AS (
+  SELECT trip_id, arrival, stop_geom AS geom, 1 AS is_stop FROM trip_stop
+  UNION ALL
+  SELECT k.trip_id, seg.arrival + (seg.arrival2 - seg.arrival) *
+      ((k.d - seg.d) / (seg.d2 - seg.d)), k.geom, 0
+  FROM k JOIN seg USING (trip_id, k)
+  WHERE k.is_stop = 0 AND seg.d2 > seg.d AND k.d > seg.d AND k.d < seg.d2 )
+-- One instant per time: a stop before a shape point, then the first stop
+SELECT DISTINCT ON (trip_id, arrival) trip_id, arrival, geom AS stop_geom
+FROM pts ORDER BY trip_id, arrival, is_stop DESC;
+-- Trips without a shape keep their stops
+INSERT INTO trip_points
+SELECT DISTINCT ON (st.trip_id, st.arrival) st.trip_id, st.arrival, s.stop_geom
+FROM stop_times st JOIN stops s USING (stop_id) JOIN trips t USING (trip_id)
+WHERE t.shape_id IS NULL OR t.shape_id NOT IN (SELECT shape_id FROM shape_line)
+ORDER BY st.trip_id, st.arrival, st.stop_sequence;
+\else
+CREATE TEMP TABLE trip_points AS
+-- One instant per time: of two stops at the same time, the first is kept
+SELECT DISTINCT ON (st.trip_id, st.arrival) st.trip_id, st.arrival, s.stop_geom
+FROM stop_times st JOIN stops s USING (stop_id)
+ORDER BY st.trip_id, st.arrival, st.stop_sequence;
+\endif
+
 CREATE TABLE trip_template AS
 WITH sd AS (
   SELECT service_id, dates, origins(dates, (SELECT tz FROM feed_tz)) AS origins
-  FROM service_dates ),
-pts AS (
-  -- One instant per time: of two stops at the same time, the first is kept
-  SELECT DISTINCT ON (st.trip_id, st.arrival) st.trip_id, st.arrival, s.stop_geom
-  FROM stop_times st JOIN stops s USING (stop_id)
-  ORDER BY st.trip_id, st.arrival, st.stop_sequence )
+  FROM service_dates )
 SELECT t.trip_id, t.route_id, t.service_id, sd.dates,
   startValue(sd.origins) AS ref, sd.origins,
   tgeompointSeq(array_agg(tgeompoint(p.stop_geom, startValue(sd.origins) + p.arrival)
     ORDER BY p.arrival)) AS trip
-FROM trips t JOIN sd USING (service_id) JOIN pts p USING (trip_id)
+FROM trips t JOIN sd USING (service_id) JOIN trip_points p USING (trip_id)
 GROUP BY t.trip_id, t.route_id, t.service_id, sd.dates, sd.origins;
 ALTER TABLE trip_template ADD PRIMARY KEY (trip_id);
 -- The offsets of the start and the end of each template from its reference
@@ -171,9 +253,15 @@ WITH pts AS (
   ORDER BY st.trip_id, st.arrival, st.stop_sequence ),
 f AS (
   SELECT trip_id, min(arrival) AS first_arrival FROM pts GROUP BY trip_id )
+-- With the shapes followed, the shape is part of the key: two trips with the
+-- same stops and times but different paths keep different templates
 SELECT p.trip_id, f.first_arrival,
   md5(string_agg(p.stop_id || '@' || (p.arrival - f.first_arrival)::text, ','
-    ORDER BY p.arrival)) AS group_id
+    ORDER BY p.arrival)
+\if :shapes
+    || COALESCE((SELECT shape_id FROM trips t WHERE t.trip_id = p.trip_id), '')
+\endif
+    ) AS group_id
 FROM pts p JOIN f USING (trip_id)
 GROUP BY p.trip_id, f.first_arrival;
 ALTER TABLE trip_key ADD PRIMARY KEY (trip_id);

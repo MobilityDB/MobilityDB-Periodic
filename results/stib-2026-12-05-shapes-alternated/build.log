@@ -1,0 +1,102 @@
+Timing is on.
+psql:build.sql:22: NOTICE:  table "feed_tz" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "stops" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "trips" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "stop_times" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "calendar" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "calendar_dates" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "service_dates" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "trip_template" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "trip_origin" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "trip_occ" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "trip_key" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "group_template" does not exist, skipping
+psql:build.sql:22: NOTICE:  table "group_origin" does not exist, skipping
+DROP TABLE
+Time: 0.807 ms
+SELECT 1
+Time: 7.166 ms
+SELECT 2808
+Time: 25.112 ms
+SELECT 3937
+Time: 15.214 ms
+SELECT 92262
+Time: 237.683 ms
+SELECT 71
+Time: 5.325 ms
+SELECT 24
+Time: 4.798 ms
+SELECT 71
+Time: 36.922 ms
+DELETE 0
+Time: 0.430 ms
+SELECT 299281
+Time: 2334.280 ms (00:02.334)
+SELECT 832
+Time: 546.789 ms
+SELECT 92262
+Time: 1774.762 ms (00:01.775)
+SELECT 2458207
+Time: 23091.526 ms (00:23.092)
+INSERT 0 0
+Time: 11.875 ms
+SELECT 3937
+Time: 25070.578 ms (00:25.071)
+ALTER TABLE
+Time: 9.036 ms
+ALTER TABLE
+Time: 3.625 ms
+UPDATE 3937
+Time: 491.288 ms
+VACUUM
+Time: 715.738 ms
+CREATE INDEX
+Time: 48.746 ms
+SELECT 9769
+Time: 29.848 ms
+CREATE INDEX
+Time: 17.008 ms
+CREATE INDEX
+Time: 22.512 ms
+SELECT 3937
+Time: 2927.415 ms (00:02.927)
+ALTER TABLE
+Time: 8.823 ms
+SELECT 569
+Time: 1337.041 ms (00:01.337)
+ALTER TABLE
+Time: 5.121 ms
+ALTER TABLE
+Time: 3.498 ms
+UPDATE 569
+Time: 71.754 ms
+VACUUM
+Time: 109.176 ms
+CREATE INDEX
+Time: 10.337 ms
+SELECT 9769
+Time: 23.332 ms
+CREATE INDEX
+Time: 15.669 ms
+CREATE INDEX
+Time: 24.673 ms
+SELECT 9769
+Time: 21397.696 ms (00:21.398)
+ALTER TABLE
+Time: 22.076 ms
+CREATE INDEX
+Time: 107.785 ms
+ANALYZE
+Time: 5313.474 ms (00:05.313)
+    relation    |   bytes   | rows 
+----------------+-----------+------
+ group_origin   |   2416640 | 9769
+ group_template |  10493952 |  569
+ service_dates  |     16384 |   71
+ trip_key       |    655360 | 3937
+ trip_occ       | 175046656 | 9769
+ trip_origin    |   1712128 | 9769
+ trip_template  |  71024640 | 3937
+(7 rows)
+
+Time: 1.718 ms

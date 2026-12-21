@@ -53,6 +53,15 @@ REQUIRED = {
     "calendar": ["service_id", "monday", "tuesday", "wednesday", "thursday",
                  "friday", "saturday", "sunday", "start_date", "end_date"],
     "calendar_dates": ["service_id", "date", "exception_type"],
+    "shapes": ["shape_id", "shape_pt_lat", "shape_pt_lon", "shape_pt_sequence"],
+}
+
+# Columns the specification makes optional and the build reads when the shapes
+# are followed (SHAPES=1): added empty to a table whose file lacks them
+OPTIONAL = {
+    "trips": ["shape_id"],
+    "stop_times": ["shape_dist_traveled"],
+    "shapes": ["shape_dist_traveled"],
 }
 
 
@@ -82,6 +91,9 @@ def load(feed):
             print(f"loaded {name}.txt")
         else:
             print(f"{name}.txt absent: empty table")
+        for col in OPTIONAL.get(name, []):
+            if col not in cols:
+                run_psql(f'ALTER TABLE gtfs_{name} ADD COLUMN "{col}" text')
 
 
 if __name__ == "__main__":

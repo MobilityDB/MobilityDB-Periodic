@@ -1,0 +1,16 @@
+NOTICE:  table "gtfs_agency" does not exist, skipping
+NOTICE:  table "gtfs_stops" does not exist, skipping
+NOTICE:  table "gtfs_routes" does not exist, skipping
+NOTICE:  table "gtfs_trips" does not exist, skipping
+NOTICE:  table "gtfs_stop_times" does not exist, skipping
+NOTICE:  table "gtfs_calendar" does not exist, skipping
+NOTICE:  table "gtfs_calendar_dates" does not exist, skipping
+NOTICE:  table "gtfs_shapes" does not exist, skipping
+loaded agency.txt
+loaded stops.txt
+loaded routes.txt
+loaded trips.txt
+loaded stop_times.txt
+loaded calendar.txt
+loaded calendar_dates.txt
+loaded shapes.txt
