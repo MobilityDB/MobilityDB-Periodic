@@ -30,8 +30,9 @@
 Usage: python3 -I subset_feed.py <feed directory> <agency_id> <output directory>
 Writes to the output directory the files that load_feed.py loads, restricted
 to the agency: the agency, its routes, their trips, the stop times of those
-trips, the stops they visit with their parent stations, the calendar and
-calendar dates of their services and their shapes. Rows keep the columns and
+trips, the stops they visit, the calendar and calendar dates of their
+services and their shapes. A parent station that no trip visits is left out,
+as the input of the run of 4 December left it. Rows keep the columns and
 the order of the source file. Each file is read as load_feed.py's #load reads
 it (csv, encoding utf-8-sig).
 """
@@ -65,18 +66,6 @@ def restrict(feed, out, name, column, values, keep=()):
     return kept
 
 
-def parents_of(feed, stop_ids):
-    """The parent stations of the stops, read as #load reads the file"""
-    path = os.path.join(feed, "stops.txt")
-    with open(path, newline="", encoding="utf-8-sig") as f:
-        reader = csv.reader(f)
-        header = next(reader)
-        if "parent_station" not in header:
-            return set()
-        i, p = header.index("stop_id"), header.index("parent_station")
-        return {row[p] for row in reader if row[i] in stop_ids and row[p]}
-
-
 def subset(feed, agency, out):
     os.makedirs(out, exist_ok=True)
     restrict(feed, out, "agency", "agency_id", {agency})
@@ -91,11 +80,11 @@ def subset(feed, agency, out):
     restrict(feed, out, "calendar_dates", "service_id", services)
     restrict(feed, out, "shapes", "shape_id",
              {t["shape_id"] for t in trips if t.get("shape_id")})
-    stop_ids = {s["stop_id"] for s in stop_times}
-    restrict(feed, out, "stops", "stop_id",
-             stop_ids | parents_of(feed, stop_ids))
+    stops = restrict(feed, out, "stops", "stop_id",
+                     {s["stop_id"] for s in stop_times}, ["stop_id"])
     print(f"{agency}: {len(routes)} routes, {len(trips)} trips, "
-          f"{len(stop_times)} stop times, {len(services)} services")
+          f"{len(stop_times)} stop times, {len(stops)} stops, "
+          f"{len(services)} services")
 
 
 if __name__ == "__main__":
