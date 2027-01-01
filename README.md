@@ -113,6 +113,20 @@ parameters are derived again from the database, as that run derived them.
 Absolute times are valid only on a machine running nothing else during the measurement. The Swiss
 feed needs about 120 GB of disk and some seven hours.
 
+## The special days against their controls
+
+    bash day_controls.sh <output directory of a run> <output directory> [rounds, default 10]
+
+`day_controls.sh` times Q1 to Q3 over the days whose length is not 24 hours, the date with most
+exceptions, and the control of each, on the database that run built and checked, which it only
+reads. The days alternate within each round, so that a drift of the machine reaches a day and its
+control alike, and `ratios.csv` gives the median of each day over that of its control. Q1 on R3rel
+joins the origins of the period to their templates by a nested loop or by a hash join, whose
+estimated costs are close: it is timed with the plan the planner chooses (`r3rel`) and with each of
+the two imposed (`r3rel-nest`, `r3rel-hash`), and `plans/` holds the plan of every day under each.
+`setting.txt` states the versions, the server settings, the statistics of the tables and the load
+of the machine.
+
 ## The same schedule in NeTEx
 
 `netex_load.py` reads a NeTEx export of the Nordic profile into staging tables `netex_*`, one per
