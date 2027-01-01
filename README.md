@@ -38,7 +38,8 @@ The queries are in `queries/`, one file per query and representation, and the up
   the stop with most stop times) in a period; Q3, the trips at that stop in a period. Each runs over
   one hour, one day, seven days and thirty days from 08:00 of the busiest service day, and over the
   whole feed; and over the civil days of the feed whose length is not 24 hours (daylight-saving
-  changes) and its date with most exceptions.
+  changes) and its date with most exceptions, each with its control, the same day of the week
+  seven days earlier when that is an ordinary day of 24 hours within the feed.
 - Q4, the next start of a trip after an instant; Q7, the temporal distance of two trips of one
   service on every day both run; Q8, the extent of the paths of each route.
 - U1, the timetable of the trip with most origins moves by a minute; U2, the service with most

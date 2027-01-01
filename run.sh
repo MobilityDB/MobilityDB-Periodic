@@ -157,6 +157,14 @@ WLO[all]=$FIRST; WHI[all]=$LAST
 DAYWINDOWS=()
 for d in $DSTDAYS; do DAYWINDOWS+=("dst-$d"); done
 DAYWINDOWS+=("exc-$XDAY")
+# The control of each of these days: the same day of the week, seven days
+# earlier, when it is an ordinary day of 24 hours within the feed
+for d in $DSTDAYS $XDAY; do
+  c=$(P -c "SELECT c FROM (SELECT '$d'::date - 7 AS c) x
+    WHERE c >= '$FIRST'::timestamptz::date AND ((c + 1)::timestamp AT TIME ZONE '$TZ') -
+      (c::timestamp AT TIME ZONE '$TZ') = interval '24 hours';")
+  if [ -n "$c" ]; then DAYWINDOWS+=("ord-$c"); fi
+done
 for w in "${DAYWINDOWS[@]}"; do
   d=${w#*-}
   WLO[$w]=$(P -c "SELECT '$d'::date::timestamp AT TIME ZONE '$TZ';")
